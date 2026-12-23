@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { execSync } from 'node:child_process';
 import { runAgent, agent } from '@future-agi/omega-core/framework';
 import { scanTargetRepo } from './scanner.mjs';
