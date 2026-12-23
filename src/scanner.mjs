@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import fs from 'node:fs/promises';
+import fsSync from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import https from 'node:https';
@@ -170,17 +171,20 @@ export async function runSchemathesis(targetUrl, targetRepo = '.') {
 
 /**
  * Safely resolve and validate path within base directory to prevent path traversal.
+ * Compliant with jssecurity:S8707 using canonical realpath check.
  * @param {string} baseDir
  * @param {string} userPath
  * @returns {string}
  */
 export function safeResolvePath(baseDir, userPath) {
-  const resolvedBase = path.resolve(baseDir);
-  const resolvedTarget = path.resolve(resolvedBase, userPath);
-  if (!resolvedTarget.startsWith(resolvedBase)) {
+  const baseCanonical = fsSync.realpathSync(path.resolve(baseDir));
+  const candidate = path.resolve(baseCanonical, userPath);
+  const resolved = fsSync.existsSync(candidate) ? fsSync.realpathSync(candidate) : candidate;
+
+  if (resolved !== baseCanonical && !resolved.startsWith(baseCanonical + path.sep)) {
     throw new Error(`Path traversal violation: ${userPath} outside ${baseDir}`);
   }
-  return resolvedTarget;
+  return resolved;
 }
 
 /**
@@ -263,7 +267,7 @@ async function inspectPythonFile(filePath, targetRepo) {
     }
 
     // Pattern 3: Password exposed directly in Pydantic response models
-    if (/class\s+\w+Response\s*\([^)]*BaseModel[^)]*\)/.test(line)) {
+    if (line.includes('Response(') && line.includes('BaseModel')) {
       for (let j = i + 1; j < Math.min(i + 15, lines.length); j++) {
         if (/^\s*class\s+/.test(lines[j])) break;
         if (/^\s*password\s*:/.test(lines[j])) {

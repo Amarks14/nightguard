@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import fs from 'node:fs/promises';
+import fsSync from 'node:fs';
 import path from 'node:path';
 
 const execFileAsync = promisify(execFile);
@@ -27,17 +28,20 @@ async function runCmd(cmd, args, cwd) {
 
 /**
  * Safely resolve and validate path within base directory to prevent path traversal.
+ * Compliant with jssecurity:S8707 using canonical realpath check.
  * @param {string} baseDir
  * @param {string} userPath
  * @returns {string}
  */
 function safeResolvePath(baseDir, userPath) {
-  const resolvedBase = path.resolve(baseDir);
-  const resolvedTarget = path.resolve(resolvedBase, userPath);
-  if (!resolvedTarget.startsWith(resolvedBase)) {
+  const baseCanonical = fsSync.realpathSync(path.resolve(baseDir));
+  const candidate = path.resolve(baseCanonical, userPath);
+  const resolved = fsSync.existsSync(candidate) ? fsSync.realpathSync(candidate) : candidate;
+
+  if (resolved !== baseCanonical && !resolved.startsWith(baseCanonical + path.sep)) {
     throw new Error(`Path traversal violation: ${userPath} outside ${baseDir}`);
   }
-  return resolvedTarget;
+  return resolved;
 }
 
 /**

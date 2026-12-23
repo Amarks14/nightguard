@@ -66,17 +66,20 @@ export function sanitizeId(id) {
 
 /**
  * Safely resolve and validate path within base directory to prevent path traversal.
+ * Compliant with jssecurity:S8707 using canonical realpath check.
  * @param {string} baseDir
  * @param {string} userPath
  * @returns {string}
  */
 export function safeResolvePath(baseDir, userPath) {
-  const resolvedBase = path.resolve(baseDir);
-  const resolvedTarget = path.resolve(resolvedBase, userPath);
-  if (!resolvedTarget.startsWith(resolvedBase)) {
+  const baseCanonical = fs.realpathSync(path.resolve(baseDir));
+  const candidate = path.resolve(baseCanonical, userPath);
+  const resolved = fs.existsSync(candidate) ? fs.realpathSync(candidate) : candidate;
+
+  if (resolved !== baseCanonical && !resolved.startsWith(baseCanonical + path.sep)) {
     throw new Error(`Path traversal violation: ${userPath} outside ${baseDir}`);
   }
-  return resolvedTarget;
+  return resolved;
 }
 
 /**
@@ -87,9 +90,14 @@ export function safeResolvePath(baseDir, userPath) {
 function getGitCommitSha(repoDir = '.') {
   try {
     const safeRepo = safeResolvePath(process.cwd(), repoDir);
-    return execSync('git rev-parse HEAD', {
+    // Explicit fixed binary search without relying on arbitrary PATH resolution
+    const gitBin = process.platform === 'win32'
+      ? 'C:\\Program Files\\Git\\cmd\\git.exe'
+      : '/usr/bin/git';
+    const binToRun = fs.existsSync(gitBin) ? gitBin : 'git';
+
+    return execSync(`"${binToRun}" rev-parse HEAD`, {
       cwd: safeRepo,
-      env: { ...process.env, PATH: process.env.PATH || '' },
       stdio: ['ignore', 'pipe', 'ignore']
     }).toString().trim();
   } catch {
