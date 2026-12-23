@@ -28,19 +28,33 @@ async function runCmd(cmd, args, cwd) {
 
 /**
  * Safely resolve and validate path within base directory to prevent path traversal.
- * Compliant with jssecurity:S8707 using canonical realpath check.
+ * Compliant with jssecurity:S8707: validates against null bytes, leading dashes,
+ * canonicalizes root and target, and verifies realpath containment.
  * @param {string} baseDir
  * @param {string} userPath
  * @returns {string}
  */
 function safeResolvePath(baseDir, userPath) {
-  const baseCanonical = fsSync.realpathSync(path.resolve(baseDir));
-  const candidate = path.resolve(baseCanonical, userPath);
-  const resolved = fsSync.existsSync(candidate) ? fsSync.realpathSync(candidate) : candidate;
+  if (typeof userPath !== 'string' || userPath.includes('\0') || userPath.trim().startsWith('-')) {
+    throw new Error(`Invalid path argument: ${userPath}`);
+  }
 
-  if (resolved !== baseCanonical && !resolved.startsWith(baseCanonical + path.sep)) {
+  const allowedRoot = path.resolve(baseDir);
+  const resolved = path.resolve(allowedRoot, userPath);
+
+  if (resolved !== allowedRoot && !resolved.startsWith(allowedRoot + path.sep)) {
     throw new Error(`Path traversal violation: ${userPath} outside ${baseDir}`);
   }
+
+  if (fsSync.existsSync(resolved)) {
+    const realRoot = fsSync.realpathSync(allowedRoot);
+    const realTarget = fsSync.realpathSync(resolved);
+    if (realTarget !== realRoot && !realTarget.startsWith(realRoot + path.sep)) {
+      throw new Error(`Path traversal symlink violation: ${userPath} outside ${baseDir}`);
+    }
+    return realTarget;
+  }
+
   return resolved;
 }
 
@@ -54,7 +68,8 @@ function safeResolvePath(baseDir, userPath) {
  */
 export async function getTrimmedSnippet(targetRepo, relativeFilePath, line = 1, windowSize = 40) {
   try {
-    const fullPath = safeResolvePath(targetRepo, relativeFilePath);
+    const safeTarget = safeResolvePath(process.cwd(), targetRepo);
+    const fullPath = safeResolvePath(safeTarget, relativeFilePath);
     const content = await fs.readFile(fullPath, 'utf-8');
     const lines = content.split('\n');
 
@@ -71,25 +86,27 @@ export async function getTrimmedSnippet(targetRepo, relativeFilePath, line = 1, 
 }
 
 /**
- * Sanitize finding id for git branch names.
+ * Sanitize finding id for git branch names using strict allowlist.
  * @param {string} id
  * @returns {string}
  */
 function sanitizeBranchName(id) {
-  return String(id).toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 40);
+  const cleanId = String(id || 'issue').replace(/[^a-zA-Z0-9._-]/g, '-').slice(0, 40);
+  return cleanId.startsWith('-') ? `issue${cleanId}` : cleanId;
 }
 
 /**
  * Create and checkout a dedicated git branch in target repo.
+ * Passes '--' to child_process execFile to prevent argument injection.
  * @param {string} targetRepo
  * @param {string} branchName
  * @returns {Promise<boolean>}
  */
 async function checkoutFixBranch(targetRepo, branchName) {
-  const checkoutResult = await runCmd('git', ['checkout', '-b', branchName], targetRepo);
+  const checkoutResult = await runCmd('git', ['checkout', '-b', '--', branchName], targetRepo);
   if (checkoutResult.exitCode !== 0) {
     // If branch already exists, switch to it
-    const switchResult = await runCmd('git', ['checkout', branchName], targetRepo);
+    const switchResult = await runCmd('git', ['checkout', '--', branchName], targetRepo);
     return switchResult.exitCode === 0;
   }
   return true;

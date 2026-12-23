@@ -171,19 +171,33 @@ export async function runSchemathesis(targetUrl, targetRepo = '.') {
 
 /**
  * Safely resolve and validate path within base directory to prevent path traversal.
- * Compliant with jssecurity:S8707 using canonical realpath check.
+ * Compliant with jssecurity:S8707: validates against null bytes, leading dashes,
+ * canonicalizes root and target, and verifies realpath containment.
  * @param {string} baseDir
  * @param {string} userPath
  * @returns {string}
  */
 export function safeResolvePath(baseDir, userPath) {
-  const baseCanonical = fsSync.realpathSync(path.resolve(baseDir));
-  const candidate = path.resolve(baseCanonical, userPath);
-  const resolved = fsSync.existsSync(candidate) ? fsSync.realpathSync(candidate) : candidate;
+  if (typeof userPath !== 'string' || userPath.includes('\0') || userPath.trim().startsWith('-')) {
+    throw new Error(`Invalid path argument: ${userPath}`);
+  }
 
-  if (resolved !== baseCanonical && !resolved.startsWith(baseCanonical + path.sep)) {
+  const allowedRoot = path.resolve(baseDir);
+  const resolved = path.resolve(allowedRoot, userPath);
+
+  if (resolved !== allowedRoot && !resolved.startsWith(allowedRoot + path.sep)) {
     throw new Error(`Path traversal violation: ${userPath} outside ${baseDir}`);
   }
+
+  if (fsSync.existsSync(resolved)) {
+    const realRoot = fsSync.realpathSync(allowedRoot);
+    const realTarget = fsSync.realpathSync(resolved);
+    if (realTarget !== realRoot && !realTarget.startsWith(realRoot + path.sep)) {
+      throw new Error(`Path traversal symlink violation: ${userPath} outside ${baseDir}`);
+    }
+    return realTarget;
+  }
+
   return resolved;
 }
 
@@ -193,12 +207,12 @@ export function safeResolvePath(baseDir, userPath) {
  * @returns {Promise<string[]>}
  */
 async function getPythonFiles(dir) {
-  const safeDir = path.resolve(dir);
+  const safeDir = safeResolvePath(process.cwd(), dir);
   const entries = await fs.readdir(safeDir, { withFileTypes: true });
   const files = [];
 
   for (const entry of entries) {
-    const fullPath = path.join(safeDir, entry.name);
+    const fullPath = safeResolvePath(safeDir, entry.name);
     if (entry.isDirectory()) {
       if (!['.venv', 'venv', '__pycache__', '.git', 'node_modules'].includes(entry.name)) {
         files.push(...(await getPythonFiles(fullPath)));
@@ -217,7 +231,8 @@ async function getPythonFiles(dir) {
  * @returns {Promise<Array<object>>}
  */
 async function inspectPythonFile(filePath, targetRepo) {
-  const content = await fs.readFile(filePath, 'utf-8');
+  const safeFile = safeResolvePath(process.cwd(), filePath);
+  const content = await fs.readFile(safeFile, 'utf-8');
   const lines = content.split('\n');
   const relativeFile = path.relative(targetRepo, filePath);
   const issues = [];
@@ -241,7 +256,13 @@ async function inspectPythonFile(filePath, targetRepo) {
       });
     }
 
-    if (!hasHashingImport && /def\s+.*(register|create_user|save_user|set_password)/.test(line)) {
+    const lowerLine = line.toLowerCase();
+    const hasUserRegistration = lowerLine.includes('def register') ||
+      lowerLine.includes('def create_user') ||
+      lowerLine.includes('def save_user') ||
+      lowerLine.includes('def set_password');
+
+    if (!hasHashingImport && hasUserRegistration) {
       issues.push({
         id: `fastapi-unhashed-pwd-${lineNum}`,
         tool: 'fastapi-audit',
