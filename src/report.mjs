@@ -2,6 +2,52 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 /**
+ * Compile all issues needing attention ensuring no failure, rejection, or skip is omitted.
+ * @param {object} params
+ * @returns {Array<{ title: string, details: string }>}
+ */
+export function compileIssuesNeedingAttention({
+  patches = [],
+  verdicts = [],
+  findings = [],
+  issuesNeedingAttention = []
+}) {
+  const issues = [...issuesNeedingAttention];
+
+  for (const patch of patches) {
+    if (patch.ok === false || (patch.exitCode !== undefined && patch.exitCode !== 0)) {
+      const branchName = patch.branch || 'unknown';
+      const exists = issues.some((i) =>
+        (i.title && i.title.includes(branchName)) ||
+        (i.details && i.details.includes(branchName))
+      );
+      if (!exists) {
+        issues.push({
+          title: `Headless Patch Worker Failed on ${branchName}`,
+          details: patch.error || `Tirion worker exited with code ${patch.exitCode}`
+        });
+      }
+    }
+  }
+
+  for (const verdict of verdicts) {
+    if (verdict.verdict === 'REJECTED' || verdict.approved === false) {
+      const branchName = verdict.branch || 'unknown';
+      const reason = verdict.reason || 'Verification failed';
+      const exists = issues.some((i) => i.details && i.details.includes(reason));
+      if (!exists) {
+        issues.push({
+          title: `Gatekeeper Rejected Patch on ${branchName}`,
+          details: `Verdict was REJECTED: ${reason}`
+        });
+      }
+    }
+  }
+
+  return issues;
+}
+
+/**
  * Generate Markdown version of the Morning Report.
  * @param {object} reportData
  * @returns {string}
@@ -36,8 +82,15 @@ export function generateMarkdownReport(reportData) {
     ? verdicts.map((v, i) => `${i + 1}. **${v.verdict}** - Branch: \`${v.branch}\` | Reason: ${v.reason}`).join('\n')
     : '_No verification verdicts evaluated._';
 
-  const attentionList = issuesNeedingAttention.length > 0
-    ? issuesNeedingAttention.map((item, i) => `${i + 1}. ⚠️ **${item.title}**: ${item.details}`).join('\n')
+  const allAttentionIssues = compileIssuesNeedingAttention({
+    patches,
+    verdicts,
+    findings,
+    issuesNeedingAttention
+  });
+
+  const attentionList = allAttentionIssues.length > 0
+    ? allAttentionIssues.map((item, i) => `${i + 1}. ⚠️ **${item.title}**: ${item.details}`).join('\n')
     : '✅ _Zero issues require human attention. Shift completed cleanly._';
 
   const resumeSection = resumes.length > 0
@@ -102,6 +155,12 @@ export function generateHtmlReport(reportData) {
 
   const durationMin = (durationSeconds / 60).toFixed(1);
   const isGateOk = sonarStatus.toUpperCase() === 'OK';
+  const allAttentionIssues = compileIssuesNeedingAttention({
+    patches,
+    verdicts,
+    findings,
+    issuesNeedingAttention
+  });
 
   const formatList = (items, renderItem, emptyText) =>
     items.length > 0 ? items.map(renderItem).join('') : `<li class="empty">${emptyText}</li>`;
@@ -236,8 +295,8 @@ export function generateHtmlReport(reportData) {
     <div class="section">
       <h2 class="section-title">🚨 What Went Wrong / Needs Human Attention</h2>
       ${
-        issuesNeedingAttention.length > 0
-          ? `<ul>${issuesNeedingAttention.map((issue) => `
+        allAttentionIssues.length > 0
+          ? `<ul>${allAttentionIssues.map((issue) => `
               <li class="alert-box">
                 <strong>⚠️ ${issue.title}</strong><br>
                 <span style="font-size: 0.85rem;">${issue.details}</span>

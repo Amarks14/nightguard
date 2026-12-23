@@ -22,10 +22,23 @@ const MAX_LLM_CALLS = Number.parseInt(process.env.MAX_LLM_CALLS || '250', 10);
 let totalLlmCalls = 0;
 
 /**
- * Helper to sleep for a specified duration in milliseconds.
- * @param {number} ms
+ * Helper to extract real text content from an Omega agent RunOutput.
+ * @param {any} response
+ * @returns {string}
  */
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+export function extractAgentText(response) {
+  if (!response) return '';
+  if (typeof response.content === 'string') return response.content.trim();
+  if (Array.isArray(response.content)) {
+    const textParts = response.content
+      .filter((part) => part && (part.type === 'text' || typeof part.text === 'string'))
+      .map((part) => part.text || '');
+    if (textParts.length > 0) return textParts.join('\n').trim();
+  }
+  if (typeof response.output === 'string') return response.output.trim();
+  if (typeof response.text === 'string') return response.text.trim();
+  return '';
+}
 
 /**
  * Execute LLM call with exponential backoff on HTTP 429 and quota tracking.
@@ -255,9 +268,10 @@ export async function runPass({
         const response = await callLlmWithRetry(() =>
           runAgent(triageAgent, `Findings list:\n${JSON.stringify(availableFindings.slice(0, 5), null, 2)}\nSelect finding and provide brief:`)
         );
-        state.triageBrief = response?.output || response?.text || 'Triage completed.';
+        const parsedText = extractAgentText(response);
+        state.triageBrief = parsedText || `Triage completed for ${state.selectedFinding.id}: ${state.selectedFinding.title}`;
       } catch (err) {
-        state.triageBrief = `Fallback triage: selected ${state.selectedFinding.id} (${state.selectedFinding.title})`;
+        state.triageBrief = `Triage error (${err.message}): fallback selected ${state.selectedFinding.id}`;
       }
     } else {
       state.selectedFinding = null;
@@ -293,14 +307,25 @@ export async function runPass({
   // Step 4: Verify (Gatekeeper)
   if (!isStepDone('verify')) {
     logEvent('step_start', { step: 'verify' });
-    const projectKey = process.env.SONAR_PROJECT_KEY || 'Amarks14_nightguard';
-    const sonarToken = process.env.SONAR_TOKEN || '';
+    const patchOk = Boolean(state.patchResult?.ok && state.patchResult?.diff?.trim());
 
-    state.verification = await verifyPatch({
-      targetRepo,
-      projectKey,
-      sonarToken
-    });
+    if (!patchOk) {
+      state.verification = {
+        approved: false,
+        reason: 'PATCH_FAILED_OR_EMPTY',
+        pytest: null,
+        sonar: null
+      };
+    } else {
+      const projectKey = process.env.SONAR_PROJECT_KEY || 'Amarks14_nightguard';
+      const sonarToken = process.env.SONAR_TOKEN || '';
+
+      state.verification = await verifyPatch({
+        targetRepo,
+        projectKey,
+        sonarToken
+      });
+    }
     saveStep('verify');
     logEvent('step_complete', { step: 'verify', approved: state.verification.approved, reason: state.verification.reason });
   }
@@ -317,9 +342,10 @@ export async function runPass({
       ].join('\n');
 
       const response = await callLlmWithRetry(() => runAgent(reviewerAgent, reviewInput));
-      state.reviewNotes = response?.output || response?.text || 'Review finished.';
+      const parsedText = extractAgentText(response);
+      state.reviewNotes = parsedText || `Review completed. Verdict: ${state.verification?.approved ? 'APPROVED' : 'REJECTED'}`;
     } catch (err) {
-      state.reviewNotes = `Review fallback: Verdict is ${state.verification?.approved ? 'APPROVED' : 'REJECTED'}`;
+      state.reviewNotes = `Review error (${err.message}): Verdict is ${state.verification?.approved ? 'APPROVED' : 'REJECTED'}`;
     }
     saveStep('review');
     logEvent('step_complete', { step: 'review' });
@@ -411,8 +437,17 @@ async function updateAggregatedReport({ shiftId, startTime, passes, targetRepo }
       allPatches.push({
         branch: p.patchResult.branch,
         findingId: p.selectedFinding?.id || 'unknown',
-        exitCode: p.patchResult.exitCode
+        exitCode: p.patchResult.exitCode,
+        ok: p.patchResult.ok,
+        error: p.patchResult.error
       });
+
+      if (!p.patchResult.ok || p.patchResult.exitCode !== 0) {
+        issuesNeedingAttention.push({
+          title: `Patch Worker Failed on branch ${p.patchResult.branch}`,
+          details: p.patchResult.error || `Tirion worker exited with code ${p.patchResult.exitCode}`
+        });
+      }
     }
     if (p.verification) {
       allVerdicts.push({
@@ -427,6 +462,12 @@ async function updateAggregatedReport({ shiftId, startTime, passes, targetRepo }
           details: `Verification failed: ${p.verification.reason}`
         });
       }
+    }
+    if (p.findings && p.findings.length === 0 && p.step === 'scan') {
+      issuesNeedingAttention.push({
+        title: `Empty Scan Results on Pass ${p.runId}`,
+        details: 'No findings were detected or scanner skipped.'
+      });
     }
     if (p.resumeCount) {
       resumes.push({

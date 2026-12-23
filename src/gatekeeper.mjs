@@ -23,9 +23,9 @@ export async function runPytest(targetRepo) {
     const exitCode = err.code ?? 1;
     const output = (err.stdout ? String(err.stdout) : '') + (err.stderr ? String(err.stderr) : '');
 
-    // Pytest exit code 5 means no tests were collected; treat as passing
+    // Pytest exit code 5 means no tests were collected; fail verification
     if (exitCode === 5) {
-      return { ok: true, output: 'No tests collected (pytest code 5)', exitCode: 5 };
+      return { ok: false, output: 'No regression tests collected (pytest code 5)', exitCode: 5 };
     }
 
     return { ok: false, output: output.trim(), exitCode };
@@ -83,9 +83,12 @@ export async function verifyPatch({
   // 1. Pytest verification
   const pytestResult = await runPytest(resolvedTarget);
   if (!pytestResult.ok) {
+    const failReason = pytestResult.exitCode === 5
+      ? 'NO_REGRESSION_TESTS_COLLECTED'
+      : 'PYTEST_FAILED';
     return {
       approved: false,
-      reason: 'PYTEST_FAILED',
+      reason: failReason,
       pytest: pytestResult,
       sonar: null
     };

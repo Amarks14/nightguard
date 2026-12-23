@@ -11,11 +11,16 @@ const execFileAsync = promisify(execFile);
  * @param {string} cmd
  * @param {string[]} args
  * @param {string} cwd
+ * @param {number} [timeoutMs]
  * @returns {Promise<{ stdout: string, stderr: string, exitCode: number }>}
  */
-async function runCmd(cmd, args, cwd) {
+async function runCmd(cmd, args, cwd, timeoutMs) {
   try {
-    const { stdout, stderr } = await execFileAsync(cmd, args, { cwd, maxBuffer: 10 * 1024 * 1024 });
+    const options = { cwd, maxBuffer: 10 * 1024 * 1024 };
+    if (typeof timeoutMs === 'number' && timeoutMs > 0) {
+      options.timeout = timeoutMs;
+    }
+    const { stdout, stderr } = await execFileAsync(cmd, args, options);
     return { stdout: stdout.trim(), stderr: stderr.trim(), exitCode: 0 };
   } catch (err) {
     return {
@@ -96,28 +101,33 @@ function sanitizeBranchName(id) {
 }
 
 /**
- * Create and checkout a dedicated git branch in target repo.
- * Passes '--' to child_process execFile to prevent argument injection.
+ * Create and checkout a dedicated git branch in target repo safely.
  * @param {string} targetRepo
  * @param {string} branchName
- * @returns {Promise<boolean>}
+ * @returns {Promise<{ ok: boolean, error?: string }>}
  */
 async function checkoutFixBranch(targetRepo, branchName) {
-  const checkoutResult = await runCmd('git', ['checkout', '-b', '--', branchName], targetRepo);
-  if (checkoutResult.exitCode !== 0) {
-    // If branch already exists, switch to it
-    const switchResult = await runCmd('git', ['checkout', '--', branchName], targetRepo);
-    return switchResult.exitCode === 0;
+  const switchResult = await runCmd('git', ['checkout', '-B', branchName], targetRepo);
+  if (switchResult.exitCode !== 0) {
+    const errText = switchResult.stderr || switchResult.stdout || 'Unknown git checkout error';
+    return { ok: false, error: `Failed to checkout branch ${branchName}: ${errText}` };
   }
-  return true;
+  return { ok: true };
 }
 
 /**
- * Get current git diff in the target repo.
+ * Get current git diff in the target repo against base branch or working tree.
  * @param {string} targetRepo
+ * @param {string} [baseBranch='main']
  * @returns {Promise<string>}
  */
-async function getTargetRepoDiff(targetRepo) {
+async function getTargetRepoDiff(targetRepo, baseBranch = 'main') {
+  // First check if there are committed changes relative to the base branch
+  const branchDiff = await runCmd('git', ['diff', `${baseBranch}..HEAD`], targetRepo);
+  if (branchDiff.stdout) {
+    return branchDiff.stdout;
+  }
+  // Otherwise check uncommitted working tree changes
   const { stdout } = await runCmd('git', ['diff'], targetRepo);
   return stdout;
 }
@@ -140,11 +150,26 @@ function buildWorkerPrompt(finding, snippet) {
     '```',
     '',
     'Task:',
-    `1. Apply a clean, minimal fix directly in ${finding.file}.`,
-    '2. Add a comprehensive regression test in pytest format to verify the security fix.',
-    '3. Ensure existing tests continue to pass.',
+    `1. Apply the fix directly in ${finding.file}.`,
+    '2. Write test_security.py with pytest regression tests.',
+    '3. Run pytest once, and stop — do not run extra checks.',
     'Do not make unrelated changes.'
   ].join('\n');
+}
+
+/**
+ * Resolve the real Tirion executable across platforms to avoid spawn EINVAL with .cmd shims.
+ * @returns {string}
+ */
+export function resolveTirionExecutable() {
+  if (process.platform === 'win32') {
+    const localAppData = process.env.LOCALAPPDATA || path.join(process.env.USERPROFILE || '', 'AppData', 'Local');
+    const directExe = path.join(localAppData, 'Programs', 'tirion', 'tirion.exe');
+    if (fsSync.existsSync(directExe)) {
+      return directExe;
+    }
+  }
+  return 'tirion';
 }
 
 /**
@@ -152,51 +177,54 @@ function buildWorkerPrompt(finding, snippet) {
  * @param {object} params
  * @param {object} params.finding
  * @param {string} [params.targetRepo='./target-repo']
- * @param {number} [params.timeout=180]
+ * @param {number} [params.timeout=420]
  * @param {number} [params.windowSize=40]
  * @returns {Promise<{ ok: boolean, branch: string, diff: string, exitCode: number, error: string | null }>}
  */
 export async function runTirionWorker({
   finding,
   targetRepo = './target-repo',
-  timeout = 180,
+  timeout = 420,
   windowSize = 40
 }) {
   const resolvedTarget = path.resolve(targetRepo);
   const branchName = `nightguard/fix-${sanitizeBranchName(finding.id || 'issue')}`;
 
-  const branchCreated = await checkoutFixBranch(resolvedTarget, branchName);
-  if (!branchCreated) {
+  const branchRes = await checkoutFixBranch(resolvedTarget, branchName);
+  if (!branchRes.ok) {
     return {
       ok: false,
       branch: branchName,
       diff: '',
       exitCode: 1,
-      error: `Failed to create or checkout branch ${branchName}`
+      error: branchRes.error || `Failed to create or checkout branch ${branchName}`
     };
   }
 
   const snippet = await getTrimmedSnippet(resolvedTarget, finding.file, finding.line, windowSize);
   const prompt = buildWorkerPrompt(finding, snippet);
 
-  const tirionBin = process.platform === 'win32' ? 'tirion.cmd' : 'tirion';
+  const tirionBin = resolveTirionExecutable();
   const tirionArgs = [
     '--prompt', prompt,
-    '--cd', resolvedTarget,
+    '-C', resolvedTarget,
     '--timeout', String(timeout),
     '--prompt-permission-mode', 'fail-on-ask'
   ];
 
-  const execution = await runCmd(tirionBin, tirionArgs, resolvedTarget);
-  const diff = await getTargetRepoDiff(resolvedTarget);
+  // 450s Node child_process timeout (slightly higher than the 420s Tirion internal timeout)
+  const childTimeoutMs = 450 * 1000;
+  const execution = await runCmd(tirionBin, tirionArgs, resolvedTarget, childTimeoutMs);
+  const diff = await getTargetRepoDiff(resolvedTarget, 'main');
 
   const isSuccess = execution.exitCode === 0 && diff.length > 0;
+  const tailOutput = (execution.stderr || execution.stdout).slice(-1000).trim();
 
   return {
     ok: isSuccess,
     branch: branchName,
     diff,
     exitCode: execution.exitCode,
-    error: execution.exitCode === 0 ? null : (execution.stderr || execution.stdout || 'Tirion worker failed')
+    error: isSuccess ? null : (tailOutput || 'Tirion worker produced no diff or failed')
   };
 }
