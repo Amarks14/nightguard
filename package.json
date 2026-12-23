@@ -1,13 +1,23 @@
 {
   "name": "nightguard",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Autonomous overnight API security & resilience hardener",
+  "type": "module",
+  "main": "src/shift.mjs",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node src/shift.mjs start",
+    "resume": "node src/shift.mjs resume",
+    "overnight": "node src/shift.mjs overnight",
+    "scan": "node src/scanner.mjs",
+    "test": "node --test tests/*.test.mjs"
   },
-  "keywords": [],
-  "type": "commonjs",
+  "keywords": [
+    "security",
+    "fastapi",
+    "agent",
+    "omega",
+    "resilience"
+  ],
   "dependencies": {
     "@future-agi/omega-core": "^1.9.0",
     "@future-agi/omega-memory": "^1.9.0",
