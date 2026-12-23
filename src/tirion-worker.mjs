@@ -26,6 +26,21 @@ async function runCmd(cmd, args, cwd) {
 }
 
 /**
+ * Safely resolve and validate path within base directory to prevent path traversal.
+ * @param {string} baseDir
+ * @param {string} userPath
+ * @returns {string}
+ */
+function safeResolvePath(baseDir, userPath) {
+  const resolvedBase = path.resolve(baseDir);
+  const resolvedTarget = path.resolve(resolvedBase, userPath);
+  if (!resolvedTarget.startsWith(resolvedBase)) {
+    throw new Error(`Path traversal violation: ${userPath} outside ${baseDir}`);
+  }
+  return resolvedTarget;
+}
+
+/**
  * Extract a bounded code snippet around the target line.
  * @param {string} targetRepo
  * @param {string} relativeFilePath
@@ -35,7 +50,7 @@ async function runCmd(cmd, args, cwd) {
  */
 export async function getTrimmedSnippet(targetRepo, relativeFilePath, line = 1, windowSize = 40) {
   try {
-    const fullPath = path.resolve(targetRepo, relativeFilePath);
+    const fullPath = safeResolvePath(targetRepo, relativeFilePath);
     const content = await fs.readFile(fullPath, 'utf-8');
     const lines = content.split('\n');
 

@@ -169,16 +169,32 @@ export async function runSchemathesis(targetUrl, targetRepo = '.') {
 }
 
 /**
+ * Safely resolve and validate path within base directory to prevent path traversal.
+ * @param {string} baseDir
+ * @param {string} userPath
+ * @returns {string}
+ */
+export function safeResolvePath(baseDir, userPath) {
+  const resolvedBase = path.resolve(baseDir);
+  const resolvedTarget = path.resolve(resolvedBase, userPath);
+  if (!resolvedTarget.startsWith(resolvedBase)) {
+    throw new Error(`Path traversal violation: ${userPath} outside ${baseDir}`);
+  }
+  return resolvedTarget;
+}
+
+/**
  * Scan Python source files recursively.
  * @param {string} dir
  * @returns {Promise<string[]>}
  */
 async function getPythonFiles(dir) {
-  const entries = await fs.readdir(dir, { withFileTypes: true });
+  const safeDir = path.resolve(dir);
+  const entries = await fs.readdir(safeDir, { withFileTypes: true });
   const files = [];
 
   for (const entry of entries) {
-    const fullPath = path.join(dir, entry.name);
+    const fullPath = path.join(safeDir, entry.name);
     if (entry.isDirectory()) {
       if (!['.venv', 'venv', '__pycache__', '.git', 'node_modules'].includes(entry.name)) {
         files.push(...(await getPythonFiles(fullPath)));
@@ -247,7 +263,7 @@ async function inspectPythonFile(filePath, targetRepo) {
     }
 
     // Pattern 3: Password exposed directly in Pydantic response models
-    if (/class\s+\w+Response\s*\(.*BaseModel.*\)/.test(line)) {
+    if (/class\s+\w+Response\s*\([^)]*BaseModel[^)]*\)/.test(line)) {
       for (let j = i + 1; j < Math.min(i + 15, lines.length); j++) {
         if (/^\s*class\s+/.test(lines[j])) break;
         if (/^\s*password\s*:/.test(lines[j])) {

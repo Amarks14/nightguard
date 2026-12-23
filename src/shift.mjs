@@ -56,13 +56,42 @@ async function callLlmWithRetry(callFn, backoffs = [10000, 25000, 60000]) {
 }
 
 /**
- * Get current git commit SHA from repository.
+ * Sanitize an identifier for safe filesystem path construction.
+ * @param {string} id
+ * @returns {string}
+ */
+export function sanitizeId(id) {
+  return String(id || 'default').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'default';
+}
+
+/**
+ * Safely resolve and validate path within base directory to prevent path traversal.
+ * @param {string} baseDir
+ * @param {string} userPath
+ * @returns {string}
+ */
+export function safeResolvePath(baseDir, userPath) {
+  const resolvedBase = path.resolve(baseDir);
+  const resolvedTarget = path.resolve(resolvedBase, userPath);
+  if (!resolvedTarget.startsWith(resolvedBase)) {
+    throw new Error(`Path traversal violation: ${userPath} outside ${baseDir}`);
+  }
+  return resolvedTarget;
+}
+
+/**
+ * Get current git commit SHA from repository safely.
  * @param {string} repoDir
  * @returns {string}
  */
 function getGitCommitSha(repoDir = '.') {
   try {
-    return execSync('git rev-parse HEAD', { cwd: repoDir, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+    const safeRepo = safeResolvePath(process.cwd(), repoDir);
+    return execSync('git rev-parse HEAD', {
+      cwd: safeRepo,
+      env: { ...process.env, PATH: process.env.PATH || '' },
+      stdio: ['ignore', 'pipe', 'ignore']
+    }).toString().trim();
   } catch {
     return 'UNKNOWN_SHA';
   }
@@ -74,14 +103,15 @@ function getGitCommitSha(repoDir = '.') {
  * @param {object} data
  */
 export function writeAtomicCheckpoint(filePath, data) {
-  const dir = path.dirname(filePath);
+  const safeFile = safeResolvePath(process.cwd(), filePath);
+  const dir = path.dirname(safeFile);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
 
-  const tmpPath = `${filePath}.tmp`;
+  const tmpPath = `${safeFile}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf-8');
-  fs.renameSync(tmpPath, filePath);
+  fs.renameSync(tmpPath, safeFile);
 }
 
 /**
@@ -90,12 +120,13 @@ export function writeAtomicCheckpoint(filePath, data) {
  * @param {object} record
  */
 export function appendJsonl(filePath, record) {
-  const dir = path.dirname(filePath);
+  const safeFile = safeResolvePath(process.cwd(), filePath);
+  const dir = path.dirname(safeFile);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
   const line = `${JSON.stringify({ timestamp: new Date().toISOString(), ...record })}\n`;
-  fs.appendFileSync(filePath, line, 'utf-8');
+  fs.appendFileSync(safeFile, line, 'utf-8');
 }
 
 /**
@@ -144,20 +175,22 @@ export async function runPass({
   resume = false,
   processedFindingIds = new Set()
 }) {
-  const runsDir = 'runs';
-  const checkpointFile = path.join(runsDir, `${runId}.checkpoint.json`);
-  const runJsonl = path.join(runsDir, `${runId}.jsonl`);
+  const cleanRunId = sanitizeId(runId);
+  const safeTarget = safeResolvePath(process.cwd(), targetRepo);
+  const runsDir = safeResolvePath(process.cwd(), 'runs');
+  const checkpointFile = path.join(runsDir, `${cleanRunId}.checkpoint.json`);
+  const runJsonl = path.join(runsDir, `${cleanRunId}.jsonl`);
   const shiftJsonl = path.join(runsDir, 'night-shift.jsonl');
 
   const logEvent = (event, data = {}) => {
-    console.log(`[NightGuard] [${runId}] ${event}`);
-    appendJsonl(runJsonl, { runId, event, ...data });
-    appendJsonl(shiftJsonl, { runId, event, ...data });
+    console.log(`[NightGuard] [${cleanRunId}] ${event}`);
+    appendJsonl(runJsonl, { runId: cleanRunId, event, ...data });
+    appendJsonl(shiftJsonl, { runId: cleanRunId, event, ...data });
   };
 
   let state = {
-    runId,
-    targetRepo,
+    runId: cleanRunId,
+    targetRepo: safeTarget,
     step: 'init',
     completedSteps: [],
     findings: [],
