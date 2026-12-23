@@ -1,0 +1,12 @@
+{"timestamp":"2026-12-23T10:38:30.270Z","runId":"pass-001","event":"step_start","step":"scan"}
+{"timestamp":"2026-12-23T10:38:31.370Z","runId":"pass-001","event":"step_complete","step":"scan","count":1}
+{"timestamp":"2026-12-23T10:38:31.374Z","runId":"pass-001","event":"step_start","step":"triage"}
+{"timestamp":"2026-12-23T10:38:37.658Z","runId":"pass-001","event":"step_complete","step":"triage","selected":"fastapi-unhashed-pwd-25"}
+{"timestamp":"2026-12-23T10:38:37.662Z","runId":"pass-001","event":"step_start","step":"patch"}
+{"timestamp":"2026-12-23T10:41:51.052Z","runId":"pass-001","event":"step_complete","step":"patch","ok":true,"branch":"nightguard/fix-fastapi-unhashed-pwd-25"}
+{"timestamp":"2026-12-23T10:41:51.056Z","runId":"pass-001","event":"step_start","step":"verify"}
+{"timestamp":"2026-12-23T10:41:55.842Z","runId":"pass-001","event":"step_complete","step":"verify","approved":true,"reason":"APPROVED"}
+{"timestamp":"2026-12-23T10:41:55.845Z","runId":"pass-001","event":"step_start","step":"review"}
+{"timestamp":"2026-12-23T10:42:00.231Z","runId":"pass-001","event":"step_complete","step":"review"}
+{"timestamp":"2026-12-23T10:42:00.235Z","runId":"pass-001","event":"step_start","step":"report"}
+{"timestamp":"2026-12-23T10:42:00.241Z","runId":"pass-001","event":"step_complete","step":"report"}

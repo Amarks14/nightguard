@@ -1,0 +1,12 @@
+{"timestamp":"2026-12-23T10:57:01.680Z","runId":"pass-002","event":"step_start","step":"scan"}
+{"timestamp":"2026-12-23T10:57:02.724Z","runId":"pass-002","event":"step_complete","step":"scan","count":14}
+{"timestamp":"2026-12-23T10:57:02.728Z","runId":"pass-002","event":"step_start","step":"triage"}
+{"timestamp":"2026-12-23T10:57:08.248Z","runId":"pass-002","event":"step_complete","step":"triage","selected":"fastapi-hardcoded-pwd-24"}
+{"timestamp":"2026-12-23T10:57:08.251Z","runId":"pass-002","event":"step_start","step":"patch"}
+{"timestamp":"2026-12-23T11:01:41.519Z","runId":"pass-002","event":"step_complete","step":"patch","ok":true,"branch":"nightguard/fix-fastapi-hardcoded-pwd-24"}
+{"timestamp":"2026-12-23T11:01:41.523Z","runId":"pass-002","event":"step_start","step":"verify"}
+{"timestamp":"2026-12-23T11:01:46.096Z","runId":"pass-002","event":"step_complete","step":"verify","approved":true,"reason":"APPROVED"}
+{"timestamp":"2026-12-23T11:01:46.099Z","runId":"pass-002","event":"step_start","step":"review"}
+{"timestamp":"2026-12-23T11:01:50.575Z","runId":"pass-002","event":"step_complete","step":"review"}
+{"timestamp":"2026-12-23T11:01:50.578Z","runId":"pass-002","event":"step_start","step":"report"}
+{"timestamp":"2026-12-23T11:01:50.586Z","runId":"pass-002","event":"step_complete","step":"report"}

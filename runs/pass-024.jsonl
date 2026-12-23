@@ -1,0 +1,12 @@
+{"timestamp":"2026-12-23T16:37:18.270Z","runId":"pass-024","event":"step_start","step":"scan"}
+{"timestamp":"2026-12-23T16:37:19.336Z","runId":"pass-024","event":"step_complete","step":"scan","count":0}
+{"timestamp":"2026-12-23T16:37:19.339Z","runId":"pass-024","event":"step_start","step":"triage"}
+{"timestamp":"2026-12-23T16:37:19.346Z","runId":"pass-024","event":"step_complete","step":"triage"}
+{"timestamp":"2026-12-23T16:37:19.349Z","runId":"pass-024","event":"step_start","step":"patch"}
+{"timestamp":"2026-12-23T16:37:19.356Z","runId":"pass-024","event":"step_complete","step":"patch","ok":false,"branch":"none"}
+{"timestamp":"2026-12-23T16:37:19.361Z","runId":"pass-024","event":"step_start","step":"verify"}
+{"timestamp":"2026-12-23T16:37:19.368Z","runId":"pass-024","event":"step_complete","step":"verify","approved":false,"reason":"PATCH_FAILED_OR_EMPTY"}
+{"timestamp":"2026-12-23T16:37:19.372Z","runId":"pass-024","event":"step_start","step":"review"}
+{"timestamp":"2026-12-23T16:37:22.152Z","runId":"pass-024","event":"step_complete","step":"review"}
+{"timestamp":"2026-12-23T16:37:22.155Z","runId":"pass-024","event":"step_start","step":"report"}
+{"timestamp":"2026-12-23T16:37:22.161Z","runId":"pass-024","event":"step_complete","step":"report"}

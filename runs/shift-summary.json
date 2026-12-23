@@ -1,0 +1,450 @@
+{
+  "shiftId": "shift-2026-12-23T10-38-30-262Z",
+  "startTime": "2026-12-23T10:38:30.262Z",
+  "endTime": "2026-12-23T16:37:22.604Z",
+  "durationSeconds": 21532,
+  "totalPasses": 24,
+  "resumes": [],
+  "sonarStatus": "OK",
+  "commitSha": "d774b3a264ffbbeb28f6ca171ec35454018064c5",
+  "findings": [
+    {
+      "id": "fastapi-unhashed-pwd-25",
+      "tool": "fastapi-audit",
+      "file": "main.py",
+      "line": 25,
+      "severity": "HIGH",
+      "title": "Missing Password Hashing",
+      "description": "User registration/credential handling detected without standard password hashing imports (passlib, bcrypt, argon2)."
+    },
+    {
+      "id": "fastapi-hardcoded-pwd-24",
+      "tool": "fastapi-audit",
+      "file": "test_security.py",
+      "line": 24,
+      "severity": "HIGH",
+      "title": "Hardcoded Password Literal",
+      "description": "Hardcoded password string detected. Use environment variables or a secrets manager."
+    },
+    {
+      "id": "fastapi-hardcoded-pwd-48",
+      "tool": "fastapi-audit",
+      "file": "test_security.py",
+      "line": 48,
+      "severity": "HIGH",
+      "title": "Hardcoded Password Literal",
+      "description": "Hardcoded password string detected. Use environment variables or a secrets manager."
+    },
+    {
+      "id": "fastapi-hardcoded-pwd-52",
+      "tool": "fastapi-audit",
+      "file": "test_security.py",
+      "line": 52,
+      "severity": "HIGH",
+      "title": "Hardcoded Password Literal",
+      "description": "Hardcoded password string detected. Use environment variables or a secrets manager."
+    },
+    {
+      "id": "bandit-B105-24",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 24,
+      "severity": "LOW",
+      "title": "hardcoded_password_string",
+      "description": "Possible hardcoded password: 'supersecretpassword123'"
+    },
+    {
+      "id": "bandit-B101-36",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 36,
+      "severity": "LOW",
+      "title": "assert_used",
+      "description": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code."
+    },
+    {
+      "id": "bandit-B101-37",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 37,
+      "severity": "LOW",
+      "title": "assert_used",
+      "description": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code."
+    },
+    {
+      "id": "bandit-B101-41",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 41,
+      "severity": "LOW",
+      "title": "assert_used",
+      "description": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code."
+    },
+    {
+      "id": "bandit-B101-42",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 42,
+      "severity": "LOW",
+      "title": "assert_used",
+      "description": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code."
+    },
+    {
+      "id": "bandit-B101-43",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 43,
+      "severity": "LOW",
+      "title": "assert_used",
+      "description": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code."
+    },
+    {
+      "id": "bandit-B106-48",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 48,
+      "severity": "LOW",
+      "title": "hardcoded_password_funcarg",
+      "description": "Possible hardcoded password: 'pass_one'"
+    },
+    {
+      "id": "bandit-B106-52",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 52,
+      "severity": "LOW",
+      "title": "hardcoded_password_funcarg",
+      "description": "Possible hardcoded password: 'pass_two'"
+    },
+    {
+      "id": "bandit-B101-56",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 56,
+      "severity": "LOW",
+      "title": "assert_used",
+      "description": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code."
+    },
+    {
+      "id": "bandit-B101-57",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 57,
+      "severity": "LOW",
+      "title": "assert_used",
+      "description": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code."
+    },
+    {
+      "id": "bandit-B101-58",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 58,
+      "severity": "LOW",
+      "title": "assert_used",
+      "description": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code."
+    },
+    {
+      "id": "bandit-B101-38",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 38,
+      "severity": "LOW",
+      "title": "assert_used",
+      "description": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code."
+    },
+    {
+      "id": "bandit-B101-39",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 39,
+      "severity": "LOW",
+      "title": "assert_used",
+      "description": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code."
+    },
+    {
+      "id": "bandit-B101-43",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 43,
+      "severity": "LOW",
+      "title": "assert_used",
+      "description": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code."
+    },
+    {
+      "id": "bandit-B101-44",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 44,
+      "severity": "LOW",
+      "title": "assert_used",
+      "description": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code."
+    },
+    {
+      "id": "bandit-B101-45",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 45,
+      "severity": "LOW",
+      "title": "assert_used",
+      "description": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code."
+    },
+    {
+      "id": "bandit-B101-63",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 63,
+      "severity": "LOW",
+      "title": "assert_used",
+      "description": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code."
+    },
+    {
+      "id": "bandit-B101-64",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 64,
+      "severity": "LOW",
+      "title": "assert_used",
+      "description": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code."
+    },
+    {
+      "id": "bandit-B101-65",
+      "tool": "bandit",
+      "file": "test_security.py",
+      "line": 65,
+      "severity": "LOW",
+      "title": "assert_used",
+      "description": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code."
+    }
+  ],
+  "patches": [
+    {
+      "branch": "nightguard/fix-fastapi-unhashed-pwd-25",
+      "findingId": "fastapi-unhashed-pwd-25",
+      "exitCode": 0,
+      "ok": true,
+      "error": null
+    },
+    {
+      "branch": "nightguard/fix-fastapi-hardcoded-pwd-24",
+      "findingId": "fastapi-hardcoded-pwd-24",
+      "exitCode": 0,
+      "ok": true,
+      "error": null
+    },
+    {
+      "branch": "nightguard/fix-bandit-B101-38",
+      "findingId": "bandit-B101-38",
+      "exitCode": 0,
+      "ok": true,
+      "error": null
+    }
+  ],
+  "verdicts": [
+    {
+      "verdict": "APPROVED",
+      "branch": "nightguard/fix-fastapi-unhashed-pwd-25",
+      "reason": "APPROVED"
+    },
+    {
+      "verdict": "APPROVED",
+      "branch": "nightguard/fix-fastapi-hardcoded-pwd-24",
+      "reason": "APPROVED"
+    },
+    {
+      "verdict": "APPROVED",
+      "branch": "nightguard/fix-bandit-B101-38",
+      "reason": "APPROVED"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "verdict": "REJECTED",
+      "branch": "none",
+      "reason": "PATCH_FAILED_OR_EMPTY"
+    }
+  ],
+  "issuesNeedingAttention": [
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    },
+    {
+      "title": "Rejected Patch on none",
+      "details": "Verification failed: PATCH_FAILED_OR_EMPTY"
+    }
+  ]
+}

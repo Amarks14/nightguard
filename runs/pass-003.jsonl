@@ -1,0 +1,12 @@
+{"timestamp":"2026-12-23T11:16:51.006Z","runId":"pass-003","event":"step_start","step":"scan"}
+{"timestamp":"2026-12-23T11:16:52.272Z","runId":"pass-003","event":"step_complete","step":"scan","count":8}
+{"timestamp":"2026-12-23T11:16:52.278Z","runId":"pass-003","event":"step_start","step":"triage"}
+{"timestamp":"2026-12-23T11:16:56.951Z","runId":"pass-003","event":"step_complete","step":"triage","selected":"bandit-B101-38"}
+{"timestamp":"2026-12-23T11:16:56.955Z","runId":"pass-003","event":"step_start","step":"patch"}
+{"timestamp":"2026-12-23T11:20:19.618Z","runId":"pass-003","event":"step_complete","step":"patch","ok":true,"branch":"nightguard/fix-bandit-B101-38"}
+{"timestamp":"2026-12-23T11:20:19.622Z","runId":"pass-003","event":"step_start","step":"verify"}
+{"timestamp":"2026-12-23T11:20:24.437Z","runId":"pass-003","event":"step_complete","step":"verify","approved":true,"reason":"APPROVED"}
+{"timestamp":"2026-12-23T11:20:24.441Z","runId":"pass-003","event":"step_start","step":"review"}
+{"timestamp":"2026-12-23T11:20:27.931Z","runId":"pass-003","event":"step_complete","step":"review"}
+{"timestamp":"2026-12-23T11:20:27.936Z","runId":"pass-003","event":"step_start","step":"report"}
+{"timestamp":"2026-12-23T11:20:27.944Z","runId":"pass-003","event":"step_complete","step":"report"}
